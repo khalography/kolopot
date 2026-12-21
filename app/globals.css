@@ -430,3 +430,20 @@ section[id] { scroll-margin-top: 84px; }
 .btn-amount-on { background: var(--ink); color: #fdfcf7; box-shadow: 3px 3px 0 var(--ochre); }
 .amount-custom { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
 .amount-custom input { width: 110px; min-height: 44px; }
+
+/* ---------- invite, pay boxes, copy lines ---------- */
+.field-hint { font-size: 13.5px; line-height: 1.5; color: var(--ink-soft); margin: 8px 0 0; text-transform: none; letter-spacing: normal; font-weight: 500; }
+.invite-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; border: 2px dashed #c9c2ab; padding: 10px 12px; margin-bottom: 20px; background: #fff; }
+.invite-label { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); }
+.invite-link { font-size: 13px; overflow-wrap: anywhere; flex: 1; min-width: 180px; }
+.btn-small { padding: 8px 12px; font-size: 13px; box-shadow: 3px 3px 0 rgba(23,26,30,0.25); }
+.pay-box { border-top: 1.5px dashed #c9c2ab; padding-top: 14px; margin-bottom: 6px; }
+.pay-box .field-hint { margin: 0 0 12px; }
+.name-field { max-width: 340px; margin-bottom: 14px; }
+.copy-line { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #fff; border: 2px solid var(--ink); padding: 10px 12px; margin-bottom: 10px; }
+.copy-label { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); flex: none; }
+.copy-value { font-size: 13px; overflow-wrap: anywhere; flex: 1; min-width: 160px; }
+.note { background: var(--card); border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ochre); padding: 12px 16px; margin-bottom: 18px; }
+.note p { margin: 0; font-weight: 600; }
+.entry-src { font-size: 12px; color: var(--ink-soft); }
+.entry-via { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
