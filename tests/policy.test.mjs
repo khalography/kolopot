@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert';
+import {raised, progress, potStatus, canSettle, canContribute} from '../lib/policy.mjs';
+const pot={goal:100, cap:150, deadline:1000, beneficiary:'Funke', settled:null};
+const c=[{member:'Adaeze',amount:40},{member:'Bolaji',amount:35}];
+test('raised and progress',()=>{assert.equal(raised(c),75);assert.equal(progress(pot,c),75);});
+test('open pot cannot settle early',()=>{assert.equal(potStatus(pot,c,500),'open');assert.equal(canSettle(pot,c,500).ok,false);});
+test('goal met pays beneficiary',()=>{const d=canSettle(pot,[...c,{member:'Chidi',amount:30}],500);assert.deepEqual([d.ok,d.action,d.amount,d.to],[true,'payout',105,'Funke']);});
+test('missed deadline refunds everyone in full',()=>{const d=canSettle(pot,c,1000);assert.equal(d.action,'refund');assert.deepEqual(d.refunds,[{member:'Adaeze',amount:40},{member:'Bolaji',amount:35}]);});
+test('cap blocks overfunding and payout',()=>{assert.equal(canContribute(pot,c,100,500).ok,false);assert.equal(canSettle(pot,[{member:'X',amount:200}],500).ok,false);});
+test('settled pot is final',()=>{assert.equal(canSettle({...pot,settled:'paid'},c,2000).ok,false);assert.equal(canContribute({...pot,settled:'refunded'},c,10,500).ok,false);});
+test('no contributions after deadline',()=>{assert.equal(canContribute(pot,c,10,1000).ok,false);});
