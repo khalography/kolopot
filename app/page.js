@@ -2,12 +2,15 @@
 import { useEffect, useState } from 'react';
 
 const tx = h => `https://stellar.expert/explorer/testnet/tx/${h}`;
-const MEMBER_AMOUNT = 25;
+const DEFAULT_AMOUNT = 25;
 
 export default function Home() {
   const [s, setS] = useState(null);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
+  const [amount, setAmount] = useState(DEFAULT_AMOUNT);
+  const [form, setForm] = useState({ title: 'Funke aso-ebi pot', beneficiary: 'Funke', goal: 100, days: 7, members: ['Adaeze', 'Bolaji', 'Chidinma', 'Damilola'] });
+  const [showForm, setShowForm] = useState(false);
   const load = () => fetch('/api/state').then(r => r.json()).then(setS).catch(() => setErr('Could not reach the pot. Check your connection and reload.'));
   useEffect(() => { load(); }, []);
 
@@ -28,10 +31,48 @@ export default function Home() {
   const contributions = s?.contributions || [];
   const settlements = s?.settlements || [];
   const raised = contributions.reduce((a, c) => a + c.amount, 0);
-  const squares = pot ? Math.max(1, Math.ceil(pot.goal / MEMBER_AMOUNT)) : 0;
+  const squares = pot ? Math.max(s.members.length, contributions.length, 1) : 0;
   const status = pot ? (pot.settled || (raised >= pot.goal ? 'goal met' : 'open')) : '';
   const stampWord = status === 'refunded' ? 'REFUNDED' : status === 'paid' || status === 'payout' ? 'PAID OUT' : status === 'goal met' ? 'GOAL MET' : 'OPEN';
   const deadline = pot ? new Date(pot.deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+
+  function openPot() {
+    const members = form.members.map(m => m.trim()).filter(Boolean);
+    if (!form.title.trim() || !form.beneficiary.trim()) { setErr('Give the card a title and a beneficiary.'); return; }
+    if (!(Number(form.goal) > 0)) { setErr('Goal must be above zero.'); return; }
+    if (members.length < 2) { setErr('Add at least two contributors.'); return; }
+    if (new Set(members).size !== members.length) { setErr('Contributor names must be different.'); return; }
+    setShowForm(false);
+    act('/api/pot', { title: form.title.trim(), beneficiary: form.beneficiary.trim(), goal: Number(form.goal), days: Number(form.days), members }, 'pot');
+  }
+  const setupForm = (
+    <div className="setup">
+      <label className="field field-wide"><span>Card title</span>
+        <input value={form.title} maxLength={60} onChange={e => setForm({ ...form, title: e.target.value })} /></label>
+      <label className="field"><span>Beneficiary</span>
+        <input value={form.beneficiary} maxLength={40} onChange={e => setForm({ ...form, beneficiary: e.target.value })} /></label>
+      <label className="field"><span>Goal (XLM)</span>
+        <input type="number" min="1" max="10000" value={form.goal} onChange={e => setForm({ ...form, goal: e.target.value })} /></label>
+      <label className="field"><span>Deadline (days)</span>
+        <input type="number" min="1" max="365" value={form.days} onChange={e => setForm({ ...form, days: e.target.value })} /></label>
+      <div className="field field-wide"><span>Contributors ({form.members.length} of 12)</span>
+        {form.members.map((m, i) => (
+          <div className="member-edit" key={i}>
+            <input value={m} maxLength={30} aria-label={`Contributor ${i + 1} name`}
+              onChange={e => { const members = [...form.members]; members[i] = e.target.value; setForm({ ...form, members }); }} />
+            <button type="button" className="btn btn-quiet" disabled={form.members.length <= 2}
+              onClick={() => setForm({ ...form, members: form.members.filter((_, j) => j !== i) })}>Remove</button>
+          </div>
+        ))}
+        <button type="button" className="btn btn-outline" disabled={form.members.length >= 12}
+          onClick={() => setForm({ ...form, members: [...form.members, ''] })}>Add contributor</button>
+      </div>
+      <button className="btn btn-ink" disabled={!!busy} onClick={openPot}>
+        {busy === 'pot' ? 'Opening the card…' : `Open this ${form.goal || 0} XLM pot`}
+      </button>
+    </div>
+  );
 
   return (
     <main className="counter" id="top">
@@ -79,12 +120,10 @@ export default function Home() {
           <p className="card-kicker">New contribution card</p>
           <h2 className="card-title">Start a pot</h2>
           <p className="card-body">
-            Opens a 100 XLM testnet pot for Funke&rsquo;s aso-ebi, with Friendbot-funded
-            demo members. Four squares of 25 XLM fill the card.
+            Write the card your way: title, beneficiary, goal, deadline and who is
+            putting hand inside. Each contributor gets a Friendbot-funded testnet account.
           </p>
-          <button className="btn btn-ink" disabled={!!busy} onClick={() => act('/api/pot', { title: 'Funke aso-ebi pot', goal: 100, days: 7 }, 'pot')}>
-            {busy === 'pot' ? 'Opening the card…' : 'Open a 100 XLM pot'}
-          </button>
+          {setupForm}
         </section>
       ) : (
         <>
@@ -110,7 +149,7 @@ export default function Home() {
                         <span className="square-amt">{c.amount} XLM</span>
                       </>
                     ) : (
-                      <span className="square-empty">{MEMBER_AMOUNT}</span>
+                      <span className="square-empty">{s.members[i] ? s.members[i].name.charAt(0) : '?'}</span>
                     )}
                   </div>
                 );
@@ -119,7 +158,7 @@ export default function Home() {
             <p className="squares-caption">
               {raised >= pot.goal
                 ? 'Card full. The pot can be settled to the beneficiary.'
-                : `${squares - contributions.length} square${squares - contributions.length === 1 ? '' : 's'} still empty. Each stamp is one Stellar payment.`}
+                : `${Math.max(0, pot.goal - raised)} XLM to go. Each stamp is one Stellar payment.`}
             </p>
 
             <dl className="ledger">
@@ -132,13 +171,20 @@ export default function Home() {
             </dl>
 
             <div className="actions">
-              <h3 className="actions-title">Put hand inside — {MEMBER_AMOUNT} XLM each</h3>
+              <h3 className="actions-title">Put hand inside</h3>
+              <div className="amount-row" role="group" aria-label="Contribution amount in XLM">
+                {[10, 25, 50].map(a => (
+                  <button key={a} type="button" className={`btn btn-amount${Number(amount) === a ? ' btn-amount-on' : ''}`} onClick={() => setAmount(a)}>{a} XLM</button>
+                ))}
+                <label className="amount-custom"><span>Custom</span>
+                  <input type="number" min="1" max="10000" value={amount} onChange={e => setAmount(e.target.value)} /></label>
+              </div>
               <div className="member-row">
                 {s.members.map(m => (
                   <button key={m.name} className="btn btn-member" disabled={!!busy || !!pot.settled}
-                    onClick={() => act('/api/contribute', { member: m.name, amount: MEMBER_AMOUNT }, m.name)}>
+                    onClick={() => Number(amount) > 0 ? act('/api/contribute', { member: m.name, amount: Number(amount) }, m.name) : setErr('Amount must be above zero.')}>
                     <span className="member-name">{m.name}</span>
-                    <span className="member-amt">{busy === m.name ? 'sending…' : `put ${MEMBER_AMOUNT}`}</span>
+                    <span className="member-amt">{busy === m.name ? 'sending…' : `put ${amount || 0}`}</span>
                   </button>
                 ))}
               </div>
@@ -151,10 +197,11 @@ export default function Home() {
                 <button className="btn btn-outline" disabled={!!busy || !!pot.settled} onClick={() => act('/api/settle', { forceDeadline: true }, 'refund')}>
                   {busy === 'refund' ? 'Refunding…' : 'Demo: deadline passed, refund all'}
                 </button>
-                <button className="btn btn-quiet" disabled={!!busy} onClick={() => act('/api/pot', { title: 'Funke aso-ebi pot', goal: 100, days: 7 }, 'pot')}>
-                  {busy === 'pot' ? 'Opening…' : 'Tear a fresh card'}
+                <button className="btn btn-quiet" disabled={!!busy} onClick={() => setShowForm(v => !v)}>
+                  {showForm ? 'Close the form' : 'Tear a fresh card'}
                 </button>
               </div>
+              {showForm && setupForm}
               {pot.settled && <p className="settled-note">This card is closed. Tear a fresh card to run it again.</p>}
             </div>
           </section>
