@@ -1,3 +1,4 @@
+export const maxDuration=60;
 import {loadState,saveState,loadKeys,pay} from '../../../lib/stellar.js';
 import {canSettle} from '../../../lib/policy.mjs';
 export async function POST(req){

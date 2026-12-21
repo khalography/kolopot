@@ -1,3 +1,4 @@
+export const maxDuration=60;
 import * as StellarSdk from '@stellar/stellar-sdk';
 import {fund,saveState,saveKeys} from '../../../lib/stellar.js';
 import {MEMBERS} from '../../../lib/store.js';
@@ -11,8 +12,7 @@ export async function POST(req){
   const ben=StellarSdk.Keypair.random(); keys.beneficiary=ben.secret();
   const members=[];
   for(const name of MEMBERS){const kp=StellarSdk.Keypair.random();keys.members[name]=kp.secret();members.push({name,pub:kp.publicKey()});}
-  await fund(treasurer.publicKey()); await fund(ben.publicKey());
-  for(const m of members) await fund(m.pub);
+  await Promise.all([fund(treasurer.publicKey()),fund(ben.publicKey()),...members.map(m=>fund(m.pub))]);
   saveKeys(keys);
   const state={pot:{title,goal,cap:goal*1.5,deadline:Date.now()+days*864e5,beneficiary:'Funke',beneficiaryPub:ben.publicKey(),treasurerPub:treasurer.publicKey(),settled:null,createdAt:Date.now()},members,contributions:[],settlements:[]};
   saveState(state); return Response.json(state);
