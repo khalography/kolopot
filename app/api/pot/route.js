@@ -2,7 +2,7 @@ export const maxDuration=60;
 import * as StellarSdk from '@stellar/stellar-sdk';
 import {fund,saveState,saveKeys} from '../../../lib/stellar.js';
 import {MEMBERS} from '../../../lib/store.js';
-export async function POST(req){
+export async function POST(req){ try{
   const body=await req.json().catch(()=>({}));
   const title=body.title||'Funke aso-ebi pot';
   const goal=Number(body.goal||100);
@@ -16,4 +16,5 @@ export async function POST(req){
   saveKeys(keys);
   const state={pot:{title,goal,cap:goal*1.5,deadline:Date.now()+days*864e5,beneficiary:'Funke',beneficiaryPub:ben.publicKey(),treasurerPub:treasurer.publicKey(),settled:null,createdAt:Date.now()},members,contributions:[],settlements:[]};
   saveState(state); return Response.json(state);
+}catch(e){ return Response.json({error:String(e&&e.message||e)},{status:502}); }
 }
