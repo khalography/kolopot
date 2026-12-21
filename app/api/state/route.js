@@ -1,2 +1,2 @@
-import {loadState} from '../../../lib/stellar.js';
-export async function GET(){return Response.json(loadState()||{pot:null,contributions:[],settlements:[]});}
+import {readSession} from '../../../lib/session.js';
+export async function GET(req){const s=readSession(req);return Response.json(s?.state||{pot:null,contributions:[],settlements:[]});}
